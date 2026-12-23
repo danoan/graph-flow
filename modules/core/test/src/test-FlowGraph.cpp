@@ -152,3 +152,35 @@ TEST_CASE("initialize FlowGraph", "[core][FlowGraph]") {
   for(auto t: twv) delete t;
   for(auto t: tev) delete t;
 }
+
+class ConstantTerminalWeight : public TerminalWeight {
+ private:
+  double m_value;
+  GraphFlow::Core::NormalizationGroup m_group;
+
+ public:
+  ConstantTerminalWeight(double value,
+                         GraphFlow::Core::NormalizationGroup group)
+      : m_value(value), m_group(group) {}
+
+  double operator()(const Point& p) { return m_value; }
+  double weight() const { return 1.0; }
+  TerminalType type() const { return TerminalType::Source; }
+  GraphFlow::Core::NormalizationGroup normalizationGroup() const {
+    return m_group;
+  }
+};
+
+TEST_CASE("normalization ignores the weights of other groups",
+          "[core][FlowGraph]") {
+  using namespace DGtal::Z2i;
+  DigitalSet vertexSet(Domain(Point(0, 0), Point(3, 3)));
+  vertexSet.insert(Point(1, 1));
+
+  ConstantTerminalWeight seed(1000, NormalizationGroup::None);
+  ConstantTerminalWeight data(10, NormalizationGroup::DataRelated);
+
+  FlowGraph fg(vertexSet, {&seed, &data}, {});
+  REQUIRE(fg.normalizationGroupFactors[NormalizationGroup::DataRelated] ==
+          Catch::Approx(1.0 / 10));
+}

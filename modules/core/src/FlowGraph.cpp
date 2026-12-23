@@ -85,7 +85,7 @@ void FlowGraph::setMax(const DigitalSet& vertexSet) {
       continue;
     }
 
-    double maxTerminalType = (*twv.begin())->operator()(*vertexSet.begin());
+    double maxTerminalType = 0;
 
     for (auto p : vertexSet) {
       maxTerminalType = (*tw)(p) > maxTerminalType ? (*tw)(p) : maxTerminalType;
