@@ -7,18 +7,13 @@ src/input/InputReader.cpp
 src/utils.cpp
         main.cpp)
 
-if(${USE_REMOTE_REPOSITORIES})
-    add_dependencies(gf-shape-evolution graph-flow-utils graph-flow-shape-evolution magLac)
-else()
-    add_dependencies(gf-shape-evolution graph-flow-utils graph-flow-shape-evolution)
-endif()
+add_dependencies(gf-shape-evolution graph-flow-utils graph-flow-shape-evolution)
 
 target_include_directories(gf-shape-evolution PRIVATE
         include
         ${CMAKE_SOURCE_DIR}/modules/core/include
         ${CMAKE_SOURCE_DIR}/modules/utils/include
         ${CMAKE_SOURCE_DIR}/modules/shape-evolution/include
-        ${MAGLAC_INCLUDE_DIRS}
         ${DGTAL_INCLUDE_DIRS}
         ${BOOST_INCLUDE_DIRS})
 

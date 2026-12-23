@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.10)
 project(grabcut)
 
-add_executable(grabcut GrabCut.cpp src/InputData.cpp src/GrabCutApplication.cpp)
+add_executable(grabcut GrabCut.cpp src/InputData.cpp)
 add_dependencies(grabcut graph-flow-io graph-flow-utils)
 
 target_include_directories(grabcut PRIVATE

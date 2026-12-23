@@ -5,6 +5,7 @@
 #include <lemon/list_graph.h>
 #include <lemon/preflow.h>
 
+#include <memory>
 #include <vector>
 
 #include "EdgeWeight.h"
@@ -27,8 +28,8 @@ class FlowGraph {
   typedef ListDigraph::ArcMap<double> ArcWeightMap;  // MinCut computation
   typedef lemon::Preflow<ListDigraph, ArcWeightMap> FlowComputer;
 
-  typedef std::vector<TerminalWeight*> TerminalWeightVector;
-  typedef std::vector<EdgeWeight*> EdgeWeightVector;
+  typedef std::vector<std::unique_ptr<TerminalWeight>> TerminalWeightVector;
+  typedef std::vector<std::unique_ptr<EdgeWeight>> EdgeWeightVector;
 
   FlowGraph(const DigitalSet& vertexSet, const TerminalWeightVector& twv,
             const EdgeWeightVector& ewv);

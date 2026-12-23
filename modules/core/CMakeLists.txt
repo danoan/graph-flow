@@ -8,14 +8,11 @@ endif()
 
 add_library(graph-flow-core ${LIBRARY_ACTION}
         src/FlowGraph.cpp
+        src/OptimizationBand.cpp
         src/neighborhood/MorphologyNeighborhood.cpp
         src/neighborhood/RandomNeighborhood.cpp)
 
-if(${USE_REMOTE_REPOSITORIES})
-    add_dependencies(graph-flow-core graph-flow-utils)
-else()
-    add_dependencies(graph-flow-core graph-flow-utils)
-endif()
+add_dependencies(graph-flow-core graph-flow-utils)
 
 set_target_properties(graph-flow-core PROPERTIES
         COMPILE_FLAGS -fPIC

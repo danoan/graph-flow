@@ -6,19 +6,14 @@ if(${CREATE_SHARED_LIBRARIES})
 endif()
 
 add_library(graph-flow-shape-evolution ${LIBRARY_ACTION}
-        src/model/GraphContext.cpp)
+        src/model/GraphModel.cpp)
 
-if(${USE_REMOTE_REPOSITORIES})
-    add_dependencies(graph-flow-shape-evolution graph-flow-utils graph-flow-core magLac)
-else()
-    add_dependencies(graph-flow-shape-evolution graph-flow-utils graph-flow-core)
-endif()
+add_dependencies(graph-flow-shape-evolution graph-flow-utils graph-flow-core)
 
 target_include_directories(graph-flow-shape-evolution PRIVATE
         include
         ${CMAKE_SOURCE_DIR}/modules/core/include
         ${CMAKE_SOURCE_DIR}/modules/utils/include
-        ${MAGLAC_INCLUDE_DIRS}
         ${DGTAL_INCLUDE_DIRS}
         ${BOOST_INCLUDE_DIRS})
 

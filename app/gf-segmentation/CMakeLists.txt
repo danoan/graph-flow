@@ -8,11 +8,7 @@ add_executable(gf-segmentation
         src/utils.cpp
         main.cpp)
 
-if(${USE_REMOTE_REPOSITORIES})
-    add_dependencies(gf-segmentation graph-flow-utils graph-flow-core graph-flow-io graph-flow-contour-correction magLac)
-else()
-    add_dependencies(gf-segmentation graph-flow-utils graph-flow-core graph-flow-io graph-flow-contour-correction)
-endif()
+add_dependencies(gf-segmentation graph-flow-utils graph-flow-core graph-flow-io graph-flow-contour-correction)
 
 target_include_directories(gf-segmentation PRIVATE
         include
@@ -20,7 +16,6 @@ target_include_directories(gf-segmentation PRIVATE
         ${CMAKE_SOURCE_DIR}/modules/utils/include
         ${CMAKE_SOURCE_DIR}/modules/io/seed/include
         ${CMAKE_SOURCE_DIR}/modules/contour-correction/include
-        ${MAGLAC_INCLUDE_DIRS}
         ${DGTAL_INCLUDE_DIRS}
         ${BOOST_INCLUDE_DIRS})
 

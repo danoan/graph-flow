@@ -4,7 +4,6 @@ project(graph-flow)
 set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
-set(EXTPROJECTS_SOURCE_DIR ${CMAKE_SOURCE_DIR}/ext)
 set(CMAKE_Swift_NUM_THREADS 2)
 
 add_definitions(-DMY_MAIN_DIR="${CMAKE_SOURCE_DIR}")
@@ -12,15 +11,7 @@ add_definitions(-DMY_MAIN_DIR="${CMAKE_SOURCE_DIR}")
 find_package(DGtal REQUIRED)
 find_package(OpenCV REQUIRED)
 
-if (${CMAKE_BUILD_TYPE} STREQUAL release)
-    set(EXTPROJECTS_BUILD_DIR ${CMAKE_SOURCE_DIR}/ext/cmake-build-release)
-else()
-    set(EXTPROJECTS_BUILD_DIR ${CMAKE_SOURCE_DIR}/ext/cmake-build-debug)
-endif ()
-
 message("Build directory: ${CMAKE_BINARY_DIR}")
-
-set(MAGLAC_INCLUDE_DIRS ${EXTPROJECTS_BUILD_DIR}/include CACHE PATH "MagLac include location path.")
 
 set(LEMON_INCLUDE_DIRS ${CMAKE_PREFIX_PATH}/include CACHE PATH "Lemon include location path.")
 set(LEMON_LIBS_DIR ${CMAKE_PREFIX_PATH}/lib CACHE PATH "Lemon libraries location path.")
@@ -33,14 +24,9 @@ set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/lib:${BOOST_LIBS_DIR}:${LEMON_L
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 
 set(CREATE_SHARED_LIBRARIES ON CACHE BOOL "Create shared libraries. If off, create static libraries.")
-set(USE_REMOTE_REPOSITORIES ON CACHE BOOL "Pull external repositories from GitHub.")
 
 set(BUILD_TESTS OFF CACHE BOOL "Build tests.")
 set(BUILD_APPS ON CACHE BOOL "Build applications.")
-
-if (${USE_REMOTE_REPOSITORIES})
-    add_subdirectory(ext)
-endif ()
 
 link_directories(${CMAKE_BINARY_DIR}/modules/utils
         ${CMAKE_BINARY_DIR}/modules/core

@@ -134,13 +134,14 @@ TEST_CASE("initialize FlowGraph", "[core][FlowGraph]") {
   std::set<Point> connectedToTarget{p32, p23, p24, p25, p36, p42,
                                     p46, p52, p56, p63, p64, p65};
 
-  std::vector<TerminalWeight*> twv = {
-      new MyTerminalWeight(TerminalWeight::TerminalType::Source,
-                           connectedToSource),
-      new MyTerminalWeight(TerminalWeight::TerminalType::Target,
-                           connectedToTarget)};
+  FlowGraph::TerminalWeightVector twv;
+  twv.push_back(std::make_unique<MyTerminalWeight>(
+      TerminalWeight::TerminalType::Source, connectedToSource));
+  twv.push_back(std::make_unique<MyTerminalWeight>(
+      TerminalWeight::TerminalType::Target, connectedToTarget));
 
-  std::vector<EdgeWeight*> tev = {new MyEdgeWeight(pointMap)};
+  FlowGraph::EdgeWeightVector tev;
+  tev.push_back(std::make_unique<MyEdgeWeight>(pointMap));
 
   FlowGraph fg(vertexSet, twv, tev);
   REQUIRE(fg.cutValue == 528);
@@ -153,11 +154,8 @@ TEST_CASE("initialize FlowGraph", "[core][FlowGraph]") {
   // term adds 2 to each of them.
   std::unordered_map<Point, double> unitMap;
   for (auto p : vertexSet) unitMap[p] = 1;
-  tev.push_back(new MyEdgeWeight(unitMap));
+  tev.push_back(std::make_unique<MyEdgeWeight>(unitMap));
   REQUIRE(FlowGraph(vertexSet, twv, tev).cutValue == 528 + 24);
-
-  for(auto t: twv) delete t;
-  for(auto t: tev) delete t;
 }
 
 class ConstantTerminalWeight : public TerminalWeight {
@@ -184,10 +182,13 @@ TEST_CASE("normalization ignores the weights of other groups",
   DigitalSet vertexSet(Domain(Point(0, 0), Point(3, 3)));
   vertexSet.insert(Point(1, 1));
 
-  ConstantTerminalWeight seed(1000, NormalizationGroup::None);
-  ConstantTerminalWeight data(10, NormalizationGroup::DataRelated);
+  FlowGraph::TerminalWeightVector twv;
+  twv.push_back(std::make_unique<ConstantTerminalWeight>(
+      1000, NormalizationGroup::None));
+  twv.push_back(std::make_unique<ConstantTerminalWeight>(
+      10, NormalizationGroup::DataRelated));
 
-  FlowGraph fg(vertexSet, {&seed, &data}, {});
+  FlowGraph fg(vertexSet, twv, {});
   REQUIRE(fg.normalizationGroupFactors[NormalizationGroup::DataRelated] ==
           Catch::Approx(1.0 / 10));
 }

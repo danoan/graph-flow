@@ -1,31 +1,25 @@
+#include <graph-flow/io/seed/GrabCut.h>
 #include <graph-flow/io/seed/GrabCutObject.h>
 
 #include <boost/filesystem.hpp>
 #include <iostream>
 #include <opencv2/highgui.hpp>
 
-#include "GrabCutApplication.h"
-#include "GrabCutOutput.h"
 #include "InputData.h"
 
 using namespace GrabCut;
 using namespace GraphFlow::IO::Seed;
 
-GrabCutOutput runGrabCut(const std::string& imgPath,
-                         const std::string& unknownMask,
-                         const std::string& fgSeedMask,
-                         const std::string& bgSeedMask,
-                         const std::string& lastSegmentationMask,
-                         const int iterations) {
-  cv::Mat cvImg = cv::imread(imgPath);
-  GrabCutApplication gca(cvImg);
-
-  gca.setUnknownMask(unknownMask);
-  gca.setFGMask(fgSeedMask);
-  gca.setPBFGMask(lastSegmentationMask);
-  gca.setBGMask(bgSeedMask);
-
-  return gca.run(iterations);
+GrabCutSeeds readSeeds(const InputData& id) {
+  GrabCutSeeds seeds;
+  seeds.foreground = cv::imread(id.fgSeedMask, cv::IMREAD_GRAYSCALE);
+  seeds.background = cv::imread(id.bgSeedMask, cv::IMREAD_GRAYSCALE);
+  if (!id.unknownMask.empty())
+    seeds.unknown = cv::imread(id.unknownMask, cv::IMREAD_GRAYSCALE);
+  if (!id.lastSegmentationMask.empty())
+    seeds.probablyForeground =
+        cv::imread(id.lastSegmentationMask, cv::IMREAD_GRAYSCALE);
+  return seeds;
 }
 
 cv::Mat constructSeedMask(const std::string& inputImagePath,
@@ -54,13 +48,11 @@ int main(int argc, char* argv[]) {
   InputData id = readInput(argc, argv);
 
   cv::Mat inputImg = cv::imread(id.imgPath);
-  GrabCutOutput gco =
-      runGrabCut(id.imgPath, id.unknownMask, id.fgSeedMask, id.bgSeedMask,
-                 id.lastSegmentationMask, id.iterations);
+  GrabCutResult result = runGrabCut(inputImg, readSeeds(id), id.iterations);
 
   GrabCutObject gcObject;
-  gcObject.grabCutMask = gco.grabCutMask;
-  gcObject.segMask = gco.segMaskResult;
+  gcObject.grabCutMask = result.grabCutMask;
+  gcObject.segMask = result.segMask;
   gcObject.inputImage = inputImg;
   gcObject.seeds = constructSeedMask(id.imgPath, id.fgSeedMask, id.bgSeedMask,
                                      id.unknownMask);
@@ -71,7 +63,7 @@ int main(int argc, char* argv[]) {
 
   cv::Mat segResultImg = cv::Mat::zeros(inputImg.size(), CV_8UC4);
 
-  inputImg.copyTo(segResultImg, gco.segMaskResult);
+  inputImg.copyTo(segResultImg, result.segMask);
 
   if (id.outputSegImage != "") {
     cv::imwrite(id.outputSegImage, segResultImg);

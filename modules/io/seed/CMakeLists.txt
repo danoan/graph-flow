@@ -7,6 +7,7 @@ if(${CREATE_SHARED_LIBRARIES})
 endif()
 
 add_library(graph-flow-io ${LIBRARY_ACTION}
+        src/GrabCut.cpp
         src/GrabCutIO.cpp)
 
 target_include_directories(graph-flow-io PRIVATE
