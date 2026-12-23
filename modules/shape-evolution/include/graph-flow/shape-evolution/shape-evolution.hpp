@@ -48,16 +48,15 @@ void graphFlow(const GraphFlowInput &gfi, TNeighborhood &&neighborhood,
     Candidate bestCandidate =
         selectBestCandidate(neighExplorer.begin(), neighExplorer.end());
 
-    ds.clear();
-    ds.insert(bestCandidate.ds->begin(), bestCandidate.ds->end());
-    icb(GraphFlowIteration(itNumber, lastEnergyValue, ds,
-                           GraphFlowIteration::Running));
-
     // Stop conditions
+    bool updateSolution = true;
     if (gfi.iterations == -1) {
-      // For unlimited iterations, stop if the current best solution is worst
-      // than previous best solution
-      if (bestCandidate.value >= lastEnergyValue) execute = false;
+      // For unlimited iterations, stop and keep the previous solution if the
+      // current best one does not improve it
+      if (bestCandidate.value >= lastEnergyValue) {
+        execute = false;
+        updateSolution = false;
+      }
     } else {
       if (gfi.tolerance >= 0) {
         if (fabs(lastEnergyValue - bestCandidate.value) <= gfi.tolerance) {
@@ -68,7 +67,13 @@ void graphFlow(const GraphFlowInput &gfi, TNeighborhood &&neighborhood,
       if (itNumber >= gfi.iterations) execute = false;
     }
 
-    lastEnergyValue = bestCandidate.value;
+    if (updateSolution) {
+      ds = *bestCandidate.ds;
+      lastEnergyValue = bestCandidate.value;
+    }
+
+    icb(GraphFlowIteration(itNumber, lastEnergyValue, ds,
+                           GraphFlowIteration::Running));
     ++itNumber;
   }
 

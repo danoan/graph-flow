@@ -60,9 +60,14 @@ void requireSteps(const std::vector<Step>& actual,
 // them only together with an intended change of the algorithm.
 TEST_CASE("shape evolution reference run", "[shape-evolution][golden]") {
   const std::vector<Step> fixedIterations = {
-      {14.7727368923, 7481}, {14.7727368923, 8489}, {11.4711312043, 8886},
-      {8.78397227656, 7957}, {7.67395201113, 8316}, {7.12893385827, 8661},
-      {6.69893869768, 9016}, {6.03364917249, 9016}};
+      {14.7727368923, 7481},
+      {11.4711312043, 8489},
+      {8.78397227656, 8886},
+      {7.67395201113, 7957},
+      {7.12893385827, 8316},
+      {6.69893869768, 8661},
+      {6.03364917249, 9016},
+      {6.03364917249, 9016}};
 
   SECTION("fixed number of iterations") {
     requireSteps(evolveFlower(6, 1), fixedIterations);
@@ -75,8 +80,8 @@ TEST_CASE("shape evolution reference run", "[shape-evolution][golden]") {
   SECTION("unlimited number of iterations") {
     const std::vector<Step> steps = evolveFlower(-1, 4);
     REQUIRE(steps.size() == 62);
-    requireSteps({steps.end() - 3, steps.end()}, {{1.29281472941, 1276},
-                                                  {1.28329506643, 1514},
-                                                  {1.28911436836, 1514}});
+    requireSteps({steps.end() - 3, steps.end()}, {{1.28329506643, 1276},
+                                                  {1.28329506643, 1276},
+                                                  {1.28329506643, 1276}});
   }
 }
