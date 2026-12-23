@@ -1,5 +1,7 @@
 #include "graph-flow/utils/digital/set-operations.h"
 
+#include <algorithm>
+
 namespace GraphFlow::Utils::Digital::SetOperations {
 void setDifference(DigitalSet &differenceSet, const DigitalSet &A,
                    const DigitalSet &B) {
@@ -31,5 +33,11 @@ DigitalBallIntersection::DigitalBallIntersection(size_t r, const DigitalSet &int
       _extDomain(extendDomain(intersectWith, _r)),
       _ds(extendDS(intersectWith, _r)),
       _ball(GraphFlow::Utils::Digital::Shapes::ball(1.0, 0, 0, r)) {}
+
+size_t DigitalBallIntersection::size(const Point &center) const {
+  return std::count_if(_ball.begin(), _ball.end(), [&](const Point &p) {
+    return _ds(p + center);
+  });
+}
 
 }  // namespace GraphFlow::Utils::Digital::SetOperations

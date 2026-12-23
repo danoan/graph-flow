@@ -2,7 +2,7 @@
 #define GRAPH_FLOW_IMAGE_SEGMENTATION_DATADISTRIBUTION_H
 
 #include <graph-flow/io/seed/GrabCutObject.h>
-#include "graph-flow/contour-correction/model/image/CVMatDistribution.h"
+#include "graph-flow/contour-correction/model/image/PixelCost.h"
 #include "graph-flow/contour-correction/model/image/GMM.h"
 
 namespace GraphFlow::ContourCorrection::Image {
@@ -37,8 +37,8 @@ struct DataDistribution {
     cv::grabCut(gco.inputImage, gco.grabCutMask, cv::Rect(), bgModel, fgModel,
                 grabcutIterations, cv::GC_INIT_WITH_MASK);
 
-    fgGMM = GMM(fgModel);
-    bgGMM = GMM(bgModel);
+    fgCost = PixelCost(gco.inputImage, GMM(fgModel));
+    bgCost = PixelCost(gco.inputImage, GMM(bgModel));
 
     gco.segMask = cv::Mat::zeros(gco.inputImage.size(), CV_8UC1);
 
@@ -66,22 +66,15 @@ struct DataDistribution {
     }
   }
 
-  DataDistribution(const GrabCutObject& _gco, int grabcutIterations)
-      : fgGMM(fgModel), bgGMM(bgModel) {
+  DataDistribution(const GrabCutObject& _gco, int grabcutIterations) {
     rerunGrabcut(_gco,grabcutIterations);
-
-    fgDistr = new CVMatDistribution(gco.inputImage, fgGMM);
-    bgDistr = new CVMatDistribution(gco.inputImage, bgGMM);
   }
 
   GrabCutObject gco;
   cv::Mat segResultImg;
 
-  cv::Mat fgModel, bgModel;
-  GMM fgGMM, bgGMM;
-
-  CVMatDistribution *fgDistr;
-  CVMatDistribution *bgDistr;
+  PixelCost fgCost;
+  PixelCost bgCost;
 
   std::set<Point> fgSeeds;
   std::set<Point> bgSeeds;

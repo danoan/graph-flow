@@ -93,6 +93,12 @@ class DigitalBallIntersection {
     setIntersection(intersectionSet, _ball, _ds, center);
   }
 
+  /**
+   * \brief Number of points in the intersection. Cheaper than computing the
+   * intersection set and taking its size.
+   */
+  size_t size(const Point &center) const;
+
   const Domain &domain() { return _extDomain; }
   const DigitalSet &digitalBall() { return _ball; }
 

@@ -5,6 +5,8 @@
 #include <graph-flow/core/EdgeWeight.h>
 #include <graph-flow/utils/digital/set-operations.h>
 
+#include <unordered_map>
+
 namespace GraphFlow::ContourCorrection::Graph::Weight {
 class Curvature : public GraphFlow::Core::EdgeWeight {
  public:
@@ -14,37 +16,18 @@ class Curvature : public GraphFlow::Core::EdgeWeight {
       DigitalBallIntersection;
   typedef EdgeWeight::Point Point;
 
-  typedef std::map<Point, double> PointMap;
-
- private:
-  double computeAreaDifference(const Point &p) {
-    intersectionSet->clear();
-    DBI->operator()(*intersectionSet, p);
-    return pow(halfBallArea - (double)intersectionSet->size(), 2);
-  }
+  typedef std::unordered_map<Point, double> PointMap;
 
  public:
   Curvature(double radius, double gridStep, const DigitalSet &ds,
             double curvatureWeight)
-      : radius(radius), gridStep(gridStep), curvatureWeight(curvatureWeight) {
-    DBI = new DigitalBallIntersection(radius, ds);
-    intersectionSet = new DigitalSet(DBI->domain());
-    halfBallArea = (double)DBI->digitalBall().size() / 2.0;
-  }
-
-  ~Curvature() {
-    delete DBI;
-    delete intersectionSet;
-  }
+      : gridStep(gridStep),
+        curvatureWeight(curvatureWeight),
+        ballIntersection(radius, ds),
+        halfBallArea(ballIntersection.digitalBall().size() / 2.0) {}
 
   double operator()(const Point &p1, const Point &p2) {
-    if (pm.find(p1) == pm.end())
-      pm[p1] = computeAreaDifference(p1) * pow(gridStep, 2);
-
-    if (pm.find(p2) == pm.end())
-      pm[p2] = computeAreaDifference(p2) * pow(gridStep, 2);
-
-    return (pm[p1] + pm[p2]) / 2.0;
+    return (squaredCurvature(p1) + squaredCurvature(p2)) / 2.0;
   }
 
   double weight() const { return curvatureWeight; }
@@ -53,14 +36,21 @@ class Curvature : public GraphFlow::Core::EdgeWeight {
   }
 
  private:
-  PointMap pm;
-  double radius;
+  // Balance coefficient of p. Memoized because p is shared by several edges.
+  double squaredCurvature(const Point &p) {
+    auto [it, isNew] = coefficients.try_emplace(p, 0);
+    if (isNew) {
+      it->second = pow(halfBallArea - (double)ballIntersection.size(p), 2) *
+                   pow(gridStep, 2);
+    }
+    return it->second;
+  }
+
+  PointMap coefficients;
   double gridStep;
   double curvatureWeight;
+  DigitalBallIntersection ballIntersection;
   double halfBallArea;
-
-  DigitalBallIntersection *DBI;
-  DigitalSet *intersectionSet;
 };
 }  // namespace GraphFlow::ContourCorrection::Graph::Weight
 

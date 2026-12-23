@@ -3,18 +3,18 @@
 
 #include <graph-flow/core/TerminalWeight.h>
 
-#include "graph-flow/contour-correction/model/image/CVMatDistribution.h"
+#include "graph-flow/contour-correction/model/image/PixelCost.h"
 
 namespace GraphFlow::ContourCorrection::Graph::Weight {
 class Foreground : public GraphFlow::Core::TerminalWeight {
  public:
  typedef GraphFlow::Core::NormalizationGroup NormalizationGroup;
 
-  Foreground(Image::CVMatDistribution &frgDistr, double regionalWeight)
-      : frgDistr(frgDistr), regionalWeight(regionalWeight) {}
+  Foreground(const Image::PixelCost &frgCost, double regionalWeight)
+      : frgCost(frgCost), regionalWeight(regionalWeight) {}
 
   double operator()(const Point &p) {
-    return -log(frgDistr(frgDistr.img.rows - p[1]-1, p[0]));
+    return frgCost(p);
   }
 
   double weight() const { return regionalWeight; }
@@ -23,7 +23,7 @@ class Foreground : public GraphFlow::Core::TerminalWeight {
   TerminalType type() const { return TerminalType::Target; }
 
  private:
-  Image::CVMatDistribution frgDistr;
+  const Image::PixelCost &frgCost;
   double regionalWeight;
 };
 }  // namespace GraphFlow::ContourCorrection::Graph::Weight

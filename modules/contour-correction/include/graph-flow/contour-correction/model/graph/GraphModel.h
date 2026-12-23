@@ -9,7 +9,6 @@
 
 #include "graph-flow/contour-correction/model/Candidate.h"
 #include "graph-flow/contour-correction/model/GraphSegInput.h"
-#include "graph-flow/contour-correction/model/image/CVMatDistribution.h"
 #include "graph-flow/contour-correction/model/image/DataDistribution.h"
 #include "weight/Background.h"
 #include "weight/BackgroundSeed.h"
@@ -41,10 +40,6 @@ TerminalWeightVector prepareTerminalWeights(const GraphSegInput& gfi,
 EdgeWeightVector prepareEdgeWeightVector(const GraphSegInput& gfi,
                                          const DigitalSet& ds,
                                          const cv::Mat& colorImage);
-
-double regionValue(double& fgv, double& bgv, const DigitalSet& ds,
-                   const Image::CVMatDistribution& fgDistr,
-                   const Image::CVMatDistribution& bgDistr);
 
 double evaluateData(double weight_coefficient, const Image::DataDistribution& data_distribution, const DigitalSet& ds);
 double evaluateRegularization(const GraphSegInput& gfi, const DigitalSet& ds);

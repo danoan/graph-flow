@@ -61,32 +61,12 @@ DigitalSet* optimizeConnectedComponent(DigitalSet& vertexSet,
   return solutionSet;
 }
 
-double regionValue(double& fgv, double& bgv, const DigitalSet& ds,
-                   const Image::CVMatDistribution& fgDistr,
-                   const Image::CVMatDistribution& bgDistr) {
-  const cv::Mat& img = fgDistr.img;
-  bgv = 0;
-  fgv = 0;
-  for (auto p : ds.domain()) {
-    int prow = img.rows - p[1] - 1;
-    int pcol = p[0];
-
-    if (ds(p)) {
-      fgv += -log((fgDistr)(prow, pcol));
-    } else {
-      bgv += -log((bgDistr)(prow, pcol));
-    }
-  }
-
-  return (fgv + bgv);
-}
-
 double evaluateData(double weight_coefficient, const Image::DataDistribution& data_distribution, const DigitalSet& ds) {
-  double fgv, bgv;
-  double rv = weight_coefficient *
-              regionValue(fgv, bgv, ds, *data_distribution.fgDistr,
-                          *data_distribution.bgDistr);
-  return rv;
+  double value = 0;
+  for (const auto& p : ds.domain()) {
+    value += ds(p) ? data_distribution.fgCost(p) : data_distribution.bgCost(p);
+  }
+  return weight_coefficient * value;
 }
 
 double evaluateRegularization(const GraphSegInput& gfi, const DigitalSet& ds) {
@@ -122,9 +102,9 @@ TerminalWeightVector prepareTerminalWeights(const GraphSegInput& gfi,
   dsBGSeeds.insert(gfi.dataDistribution.bgSeeds.begin(),gfi.dataDistribution.bgSeeds.end());
   twv.push_back(new Weight::BackgroundSeed(dsBGSeeds));
 
-  twv.push_back(new Weight::Foreground(*gfi.dataDistribution.fgDistr,
+  twv.push_back(new Weight::Foreground(gfi.dataDistribution.fgCost,
                                   gfi.dataWeightCandidate));
-  twv.push_back(new Weight::Background(*gfi.dataDistribution.bgDistr,
+  twv.push_back(new Weight::Background(gfi.dataDistribution.bgCost,
                                   gfi.dataWeightCandidate));
 
   return twv;

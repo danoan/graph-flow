@@ -1,61 +1,131 @@
 #include "graph-flow/core/FlowGraph.h"
 
+#include <algorithm>
+#include <unordered_map>
+
 namespace GraphFlow::Core {
-FlowGraph::FlowGraph(const DigitalSet& vertexSet, TerminalWeightVector twv,
-                     EdgeWeightVector ewv)
+namespace {
+typedef FlowGraph::Point Point;
+typedef FlowGraph::Node Node;
+
+struct Vertex {
+  Point point;
+  Node node;
+};
+
+struct Edge {
+  const Vertex& first;
+  const Vertex& second;
+};
+
+// Values of an edge weight in each direction of an edge.
+struct EdgeValue {
+  double forward;
+  double backward;
+};
+
+std::vector<Edge> connectNeighbors(const std::vector<Vertex>& vertices) {
+  std::unordered_map<Point, const Vertex*> vertexAt;
+  vertexAt.reserve(vertices.size());
+  for (const Vertex& v : vertices) vertexAt[v.point] = &v;
+
+  // Looking at half of the neighborhood visits each edge exactly once.
+  std::vector<Edge> edges;
+  edges.reserve(2 * vertices.size());
+  for (const Vertex& v : vertices) {
+    for (const Point& step : {Point(1, 0), Point(0, 1)}) {
+      auto neighbor = vertexAt.find(v.point + step);
+      if (neighbor != vertexAt.end()) edges.push_back({v, *neighbor->second});
+    }
+  }
+  return edges;
+}
+
+// Factors mapping the largest value of each normalization group to one.
+class Normalization {
+ public:
+  void add(NormalizationGroup group, double value) {
+    m_max[group] = std::max(m_max[group], value);
+  }
+
+  std::vector<double> factors() const {
+    std::vector<double> f(NormalizationGroup::ENUM_LENGTH, 1.0);
+    for (int group = 0; group < NormalizationGroup::ENUM_LENGTH; ++group) {
+      if (group != NormalizationGroup::None && m_max[group] > 0)
+        f[group] = 1.0 / m_max[group];
+    }
+    return f;
+  }
+
+ private:
+  double m_max[NormalizationGroup::ENUM_LENGTH] = {};
+};
+}  // namespace
+
+FlowGraph::FlowGraph(const DigitalSet& vertexSet,
+                     const TerminalWeightVector& twv,
+                     const EdgeWeightVector& ewv)
     : arcWeightMap(digraph),
-      ntp(digraph),
-      sourceNodes(vertexSet.domain()),
-      twv(twv),
-      ewv(ewv) {
-  using namespace DGtal::Z2i;
-  using namespace GraphFlow::Utils;
+      terminalSource(digraph.addNode()),
+      terminalTarget(digraph.addNode()),
+      sourceNodes(vertexSet.domain()) {
+  std::vector<Vertex> vertices;
+  vertices.reserve(vertexSet.size());
+  for (const Point& p : vertexSet) vertices.push_back({p, digraph.addNode()});
+  const std::vector<Edge> edges = connectNeighbors(vertices);
 
-  terminalSource = digraph.addNode();
-  terminalTarget = digraph.addNode();
-  for (auto p : vertexSet) addNode(p);
+  // Weights are costly. Evaluate them once, and use the values both to
+  // normalize and to set the capacities.
+  Normalization normalization;
 
-  setMax(vertexSet);
-
-  for (int i = 0; i < twv.size(); ++i) {
-    auto& tw = twv[i];
-    NormalizationGroup NG = tw->normalizationGroup();
-    double factor = normalizationGroupFactors[NG];
-
-    for (auto p : vertexSet) {
-      if (tw->type() == TerminalWeight::TerminalType::Source) {
-        ListDigraph::Arc a = digraph.addArc(terminalSource, ptn[p]);
-        double v = factor * tw->weight() * (*tw)(p);
-        arcWeightMap[a] = v;
-      } else {
-        ListDigraph::Arc a = digraph.addArc(ptn[p], terminalTarget);
-        double v = factor * tw->weight() * (*tw)(p);
-        arcWeightMap[a] = v;
-      }
+  std::vector<std::vector<double>> terminalValues(twv.size());
+  for (size_t i = 0; i < twv.size(); ++i) {
+    terminalValues[i].reserve(vertices.size());
+    for (const Vertex& v : vertices) {
+      const double value = (*twv[i])(v.point);
+      terminalValues[i].push_back(value);
+      normalization.add(twv[i]->normalizationGroup(), value);
     }
   }
 
-  Point neighbors[4] = {Point(0, 1), Point(1, 0), Point(-1, 0), Point(0, -1)};
-  for (int i = 0; i < ewv.size(); ++i) {
-    std::set<Point> visited;
-    auto& ew = ewv[i];
-    NormalizationGroup NG = ew->normalizationGroup();
-    double factor = normalizationGroupFactors[NG];
+  std::vector<std::vector<EdgeValue>> edgeValues(ewv.size());
+  for (size_t i = 0; i < ewv.size(); ++i) {
+    edgeValues[i].reserve(edges.size());
+    for (const Edge& e : edges) {
+      const EdgeValue value{(*ewv[i])(e.first.point, e.second.point),
+                            (*ewv[i])(e.second.point, e.first.point)};
+      edgeValues[i].push_back(value);
+      normalization.add(ewv[i]->normalizationGroup(),
+                        std::max(value.forward, value.backward));
+    }
+  }
 
-    for (auto p : vertexSet) {
-      visited.insert(p);
-      for (auto n : neighbors) {
-        Point np = p + n;
-        if (visited.find(np) != visited.end()) continue;
+  normalizationGroupFactors = normalization.factors();
 
-        if (vertexSet(np)) {
-          ListDigraph::Arc a1 = digraph.addArc(ptn[p], ptn[np]);
-          ListDigraph::Arc a2 = digraph.addArc(ptn[np], ptn[p]);
+  digraph.reserveArc(twv.size() * vertices.size() +
+                     2 * ewv.size() * edges.size());
+  for (size_t i = 0; i < twv.size(); ++i) {
+    const double scale =
+        normalizationGroupFactors[twv[i]->normalizationGroup()] *
+        twv[i]->weight();
+    const bool fromSource = twv[i]->type() == TerminalWeight::Source;
+    for (size_t j = 0; j < vertices.size(); ++j) {
+      const double capacity = scale * terminalValues[i][j];
+      if (fromSource)
+        addArc(terminalSource, vertices[j].node, capacity);
+      else
+        addArc(vertices[j].node, terminalTarget, capacity);
+    }
+  }
 
-          arcWeightMap[a1] = factor * ew->weight() * (*ew)(p, np);
-          arcWeightMap[a2] = factor * ew->weight() * (*ew)(np, p);
-        }
-      }
+  for (size_t i = 0; i < ewv.size(); ++i) {
+    const double scale =
+        normalizationGroupFactors[ewv[i]->normalizationGroup()] *
+        ewv[i]->weight();
+    for (size_t j = 0; j < edges.size(); ++j) {
+      const Edge& e = edges[j];
+      addArc(e.first.node, e.second.node, scale * edgeValues[i][j].forward);
+      addArc(e.second.node, e.first.node, scale * edgeValues[i][j].backward);
     }
   }
 
@@ -63,69 +133,13 @@ FlowGraph::FlowGraph(const DigitalSet& vertexSet, TerminalWeightVector twv,
   flow.run();
 
   cutValue = flow.flowValue();
-
-  for (auto p : vertexSet) {
-    if (flow.minCut(ptn[p])) sourceNodes.insert(p);
+  for (const Vertex& v : vertices) {
+    if (flow.minCut(v.node)) sourceNodes.insert(v.point);
   }
 }
 
-void FlowGraph::addNode(const Point& p) {
-  ptn[p] = digraph.addNode();
-  ntp[ptn[p]] = p;
-}
-
-void FlowGraph::setMax(const DigitalSet& vertexSet) {
-  normalizationGroupFactors.resize(NormalizationGroup::ENUM_LENGTH);
-  normalizationGroupFactors[NormalizationGroup::None] = 1;
-
-  int i = 0;
-  for (auto tw : twv) {
-    NormalizationGroup NG = tw->normalizationGroup();
-    if (NG == NormalizationGroup::None) {
-      continue;
-    }
-
-    double maxTerminalType = 0;
-
-    for (auto p : vertexSet) {
-      maxTerminalType = (*tw)(p) > maxTerminalType ? (*tw)(p) : maxTerminalType;
-    }
-    maxTerminalType = maxTerminalType == 0 ? 1 : maxTerminalType;
-
-    if( maxTerminalType > normalizationGroupFactors[NG] ){
-      normalizationGroupFactors[NG] = maxTerminalType;
-    }
-  }
-
-  Point neighbors[4] = {Point(0, 1), Point(1, 0), Point(-1, 0), Point(0, -1)};
-  i = 0;
-  for (auto ew : ewv) {
-    NormalizationGroup NG = ew->normalizationGroup();
-    if (NG == NormalizationGroup::None) {
-      continue;
-    }
-
-    double maxEdgeType = 0;
-    for (auto p : vertexSet) {
-      for (auto n : neighbors) {
-        Point np = p + n;
-        if (vertexSet(np)) {
-          maxEdgeType = (*ew)(p, np) > maxEdgeType ? (*ew)(p, np) : maxEdgeType;
-        }
-      }
-    }
-    maxEdgeType = maxEdgeType == 0 ? 1 : maxEdgeType;
-
-    if(maxEdgeType > normalizationGroupFactors[NG]){
-      normalizationGroupFactors[NG] = maxEdgeType;
-    }
-  }
-
-  for(int i=0;i<NormalizationGroup::ENUM_LENGTH;++i){
-    normalizationGroupFactors[i] = 1.0/normalizationGroupFactors[i];
-  }
-
-
+void FlowGraph::addArc(Node from, Node to, double capacity) {
+  arcWeightMap[digraph.addArc(from, to)] = capacity;
 }
 
 }  // namespace GraphFlow::Core
