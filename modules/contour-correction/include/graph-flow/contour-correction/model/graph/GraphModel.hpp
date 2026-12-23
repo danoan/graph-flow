@@ -29,7 +29,8 @@ typename TNeighborhoodExplorer::VisitNeighborFunction visitNeighbor(
       return;
     }
 
-    double dataFidelityValue = evaluateData(gfi.dataWeightValidation, gfi.dataDistribution, ds);
+    double dataFidelityValue = 
+        evaluateData(gfi.dataWeightValidation, gfi.dataDistribution, *optimalSet);
     double elasticaValue = evaluateRegularization(gfi, *optimalSet,belMask);
     double energyValue = dataFidelityValue + elasticaValue;
 
