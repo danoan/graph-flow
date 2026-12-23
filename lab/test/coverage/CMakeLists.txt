@@ -56,27 +56,17 @@ target_compile_options(test-coverage PRIVATE
 --coverage
 )
 
-add_dependencies(test-coverage graph-flow-core graph-flow-io graph-flow-shape-evolution graph-flow-contour-correction graph-flow-utils)
-
-
 target_include_directories(test-coverage PRIVATE
         ${CMAKE_SOURCE_DIR}/ext/catch
         ${CMAKE_SOURCE_DIR}/modules/utils/include
         ${CMAKE_SOURCE_DIR}/modules/shape-evolution/include
         ${CMAKE_SOURCE_DIR}/modules/io/seed/include
         ${CMAKE_SOURCE_DIR}/modules/core/include
-        ${CMAKE_SOURCE_DIR}/modules/contour-correction/include
-        ${DGTAL_INCLUDE_DIRS}
-        ${BOOST_INCLUDE_DIRS})
+        ${CMAKE_SOURCE_DIR}/modules/contour-correction/include)
 
-target_link_libraries(test-coverage
-        -lemon
-        -lboost_filesystem
-        -lboost_system
-        -lpthread
-        -lgcov
-        ${DGTAL_LIBRARIES}
-        ${OpenCV_LIBS})
+target_link_libraries(test-coverage PRIVATE
+        graph-flow-external
+        gcov)
 
 install(TARGETS test-coverage
         DESTINATION ${CMAKE_INSTALL_PREFIX}/test)

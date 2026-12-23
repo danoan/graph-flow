@@ -1,39 +1,20 @@
 project(graph-flow-contour-correction)
 
-set(LIBRARY_ACTION "STATIC")
-if(${CREATE_SHARED_LIBRARIES})
-    set(LIBRARY_ACTION "SHARED")
-endif()
-
-add_library(graph-flow-contour-correction ${LIBRARY_ACTION}
+add_library(graph-flow-contour-correction
         src/model/graph/GraphModel.cpp
         src/model/image/DataDistribution.cpp
         src/model/image/GMM.cpp)
 
-add_dependencies(graph-flow-contour-correction graph-flow-utils graph-flow-core graph-flow-io)
+target_include_directories(graph-flow-contour-correction PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
-target_include_directories(graph-flow-contour-correction PRIVATE
-        include
-        ${CMAKE_SOURCE_DIR}/modules/core/include
-        ${CMAKE_SOURCE_DIR}/modules/utils/include
-        ${CMAKE_SOURCE_DIR}/modules/io/seed/include
-        ${DGTAL_INCLUDE_DIRS}
-        ${BOOST_INCLUDE_DIRS})
-
-target_link_libraries(graph-flow-contour-correction
-        -lgraph-flow-utils
-        -lgraph-flow-core
-        -lgraph-flow-utils
-        -lgraph-flow-io
-        -lboost_system
-        -lboost_filesystem
-        -lpthread
-        ${DGTAL_LIBRARIES}
-        ${OpenCV_LIBS})
+target_link_libraries(graph-flow-contour-correction PUBLIC
+        graph-flow-core
+        graph-flow-io)
 
 install(DIRECTORY include
         DESTINATION ${CMAKE_INSTALL_PREFIX})
 
 install(TARGETS graph-flow-contour-correction
-        DESTINATION ${CMAKE_INSTALL_PREFIX}/lib
+        LIBRARY DESTINATION ${CMAKE_INSTALL_PREFIX}/lib
         ARCHIVE DESTINATION ${CMAKE_INSTALL_PREFIX}/lib)

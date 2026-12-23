@@ -1,23 +1,14 @@
-cmake_minimum_required(VERSION 3.10)
 project(grabcut)
 
-add_executable(grabcut GrabCut.cpp src/InputData.cpp)
-add_dependencies(grabcut graph-flow-io graph-flow-utils)
+add_executable(grabcut
+        GrabCut.cpp
+        src/InputData.cpp)
 
 target_include_directories(grabcut PRIVATE
-        include
-        ${CMAKE_SOURCE_DIR}/modules/io/seed/include
-        ${BOOST_INCLUDE_DIRS}
-        ${DGTAL_INCLUDE_DIRECTORIES})
+        include)
 
-target_link_libraries(grabcut
-        -lgraph-flow-io
-        -lgraph-flow-utils
-        -lgraph-flow-utils
-        -lboost_filesystem
-        -lboost_system
-        ${DGTAL_LIBRARIES}
-        ${OpenCV_LIBS})
+target_link_libraries(grabcut PRIVATE
+        graph-flow-io)
 
 install(TARGETS grabcut
         DESTINATION ${CMAKE_INSTALL_PREFIX}/bin)
