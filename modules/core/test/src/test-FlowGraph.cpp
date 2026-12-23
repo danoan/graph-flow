@@ -149,6 +149,13 @@ TEST_CASE("initialize FlowGraph", "[core][FlowGraph]") {
     REQUIRE_FALSE(connectedToSource.find(p) == connectedToSource.end());
   }
 
+  // Every edge term contributes to the graph: 12 edges are cut, and the second
+  // term adds 2 to each of them.
+  std::unordered_map<Point, double> unitMap;
+  for (auto p : vertexSet) unitMap[p] = 1;
+  tev.push_back(new MyEdgeWeight(unitMap));
+  REQUIRE(FlowGraph(vertexSet, twv, tev).cutValue == 528 + 24);
+
   for(auto t: twv) delete t;
   for(auto t: tev) delete t;
 }

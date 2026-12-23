@@ -36,8 +36,8 @@ FlowGraph::FlowGraph(const DigitalSet& vertexSet, TerminalWeightVector twv,
   }
 
   Point neighbors[4] = {Point(0, 1), Point(1, 0), Point(-1, 0), Point(0, -1)};
-  std::set<Point> visited;
   for (int i = 0; i < ewv.size(); ++i) {
+    std::set<Point> visited;
     auto& ew = ewv[i];
     NormalizationGroup NG = ew->normalizationGroup();
     double factor = normalizationGroupFactors[NG];

@@ -19,8 +19,8 @@ class Homogeneity : public GraphFlow::Core::EdgeWeight {
       : img(colorImage), boundaryWeight(boundaryWeight) {}
 
   double operator()(const Point &p1, const Point &p2) {
-    cv::Vec3d v1 = img.at<cv::Vec3b>(img.rows - p1[1], p1[0]);
-    cv::Vec3d v2 = img.at<cv::Vec3b>(img.rows - p2[1], p2[0]);
+    cv::Vec3d v1 = img.at<cv::Vec3b>(img.rows - p1[1] - 1, p1[0]);
+    cv::Vec3d v2 = img.at<cv::Vec3b>(img.rows - p2[1] - 1, p2[0]);
 
     cv::Vec3d diff = v1 - v2;
     double s = fabs(diff[0]) + fabs(diff[1]) + fabs(diff[2]);

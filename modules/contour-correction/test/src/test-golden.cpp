@@ -67,15 +67,17 @@ void requireSteps(const std::vector<Step>& actual,
 // Reference values: one {energy, number of pixels} pair per callback. Update
 // them only together with an intended change of the algorithm.
 TEST_CASE("contour correction reference run", "[contour-correction][golden]") {
-  const std::vector<Step> fixedIterations = {{1548.67242542, 50270},
-                                             {1505.30074944, 52918},
-                                             {1508.01945012, 50167},
-                                             {1498.9038125, 47597},
-                                             {1498.9038125, 47597}};
-  const std::vector<Step> untilNoImprovement = {{1548.67242542, 50270},
-                                                {1505.30074944, 52918},
-                                                {1505.30074944, 52918},
-                                                {1505.30074944, 52918}};
+  const std::vector<Step> fixedIterations = {
+      {1548.67242542, 50270},
+      {1505.4136039, 52911},
+      {1507.99928462, 50118},
+      {1498.94428031, 47542},
+      {1498.94428031, 47542}};
+  const std::vector<Step> untilNoImprovement = {
+      {1548.67242542, 50270},
+      {1505.4136039, 52911},
+      {1505.4136039, 52911},
+      {1505.4136039, 52911}};
 
   SECTION("fixed number of iterations") {
     requireSteps(segmentCoala(3, 1), fixedIterations);
