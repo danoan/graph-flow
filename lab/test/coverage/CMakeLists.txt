@@ -14,10 +14,12 @@ ${CMAKE_SOURCE_DIR}/modules/utils/test/src/test-image.cpp
 ${CMAKE_SOURCE_DIR}/modules/utils/test/src/test-string.cpp
 ${CMAKE_SOURCE_DIR}/modules/utils/test/src/test-timer.cpp
 ${CMAKE_SOURCE_DIR}/modules/shape-evolution/test/src/test-graphFlow.cpp
+${CMAKE_SOURCE_DIR}/modules/shape-evolution/test/src/test-golden.cpp
 ${CMAKE_SOURCE_DIR}/modules/io/seed/test/src/test-GrabCutIO.cpp
 ${CMAKE_SOURCE_DIR}/modules/core/test/src/test-FlowGraph.cpp
 ${CMAKE_SOURCE_DIR}/modules/core/test/src/test-morphology.cpp
 ${CMAKE_SOURCE_DIR}/modules/contour-correction/test/src/test-graphFlow.cpp
+${CMAKE_SOURCE_DIR}/modules/contour-correction/test/src/test-golden.cpp
 ${CMAKE_SOURCE_DIR}/modules/contour-correction/src/model/graph/GraphModel.cpp
 ${CMAKE_SOURCE_DIR}/modules/contour-correction/src/model/image/GMM.cpp
 ${CMAKE_SOURCE_DIR}/modules/core/src/neighborhood/MorphologyNeighborhood.cpp
@@ -40,6 +42,9 @@ ${CMAKE_SOURCE_DIR}/modules/utils/src/image.cpp
 ${CMAKE_SOURCE_DIR}/modules/utils/src/string.cpp
 ${CMAKE_SOURCE_DIR}/modules/utils/src/timer.cpp
 ${CMAKE_SOURCE_DIR}/ext/catch/catch.cpp)
+
+# The bundled Catch assumes a constexpr MINSIGSTKSZ, which glibc >= 2.34 dropped.
+target_compile_definitions(test-coverage PRIVATE CATCH_CONFIG_NO_POSIX_SIGNALS)
 
 target_compile_options(test-coverage PRIVATE
 -fprofile-arcs
