@@ -5,6 +5,8 @@
 #include <graph-flow/core/weight/Seed.h>
 #include <graph-flow/utils/energy.h>
 
+#include <cmath>
+
 #include "graph-flow/contour-correction/model/graph/weight/DataFidelity.h"
 #include "graph-flow/contour-correction/model/graph/weight/Homogeneity.h"
 
@@ -59,6 +61,11 @@ double evaluateData(double weight_coefficient, const Image::DataDistribution& da
     value += ds(p) ? data_distribution.fgCost(p) : data_distribution.bgCost(p);
   }
   return weight_coefficient * value;
+}
+
+double automaticDataWeight(const Image::DataDistribution& data_distribution,
+                           const DigitalSet& ds, double elasticaValue) {
+  return elasticaValue / std::abs(evaluateData(1, data_distribution, ds));
 }
 
 double evaluateRegularization(const GraphSegInput& gfi, const DigitalSet& ds) {

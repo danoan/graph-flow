@@ -60,9 +60,8 @@ void setGraphSegInput(const App::InputData& id,
   double canonical_elastica = GraphFlow::Utils::Energy::elastica(
       gsi.inputDS, id.radius, 1, 1, 1, belMask);
 
-  double canonical_dataValue =
-      GraphFlow::ContourCorrection::Graph::evaluateData(1, gsi.dataDistribution, gsi.inputDS);
-  double automaticGamma = canonical_elastica / canonical_dataValue;
+  double automaticGamma = ContourCorrection::Graph::automaticDataWeight(
+      gsi.dataDistribution, gsi.inputDS, canonical_elastica);
 
   gsi.alpha = id.alpha;
   gsi.dataWeightValidation = id.dataWeightValidation;
