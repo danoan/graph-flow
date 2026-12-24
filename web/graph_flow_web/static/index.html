@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>graph-flow</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>graph-flow</h1>
+  <nav aria-label="Algorithm">
+    <button type="button" data-mode="shape" aria-pressed="true">Shape evolution</button>
+    <button type="button" data-mode="segmentation" aria-pressed="false">Segmentation</button>
+  </nav>
+  <a href="/docs" target="_blank" rel="noopener">API docs</a>
+</header>
+<main>
+  <aside>
+    <section id="image-controls" hidden>
+      <h2>Image</h2>
+      <label>Sample <select id="sample"></select></label>
+      <label class="file">Or your own <input type="file" id="upload" accept="image/*"></label>
+      <p class="hint" id="image-note"></p>
+    </section>
+    <form id="parameters">
+      <h2>Parameters</h2>
+      <div id="main-fields"></div>
+      <details><summary>Advanced</summary><div id="advanced-fields"></div></details>
+    </form>
+    <div class="actions">
+      <button type="submit" form="parameters" id="run" class="primary">Run</button>
+      <button type="button" id="reset">Reset parameters</button>
+    </div>
+    <p id="message" role="status"></p>
+  </aside>
+  <div id="stage">
+    <div id="seed-tools" class="toolbar" hidden>
+      <div role="group" aria-label="View" class="segmented">
+        <button type="button" data-view="seeds" aria-pressed="true">Seeds</button>
+        <button type="button" data-view="result" aria-pressed="false">Result</button>
+      </div>
+      <div id="brushes">
+        <div role="group" aria-label="Tool" class="segmented">
+          <button type="button" data-tool="foreground" aria-pressed="true"><i class="key object"></i>Object</button>
+          <button type="button" data-tool="background" aria-pressed="false"><i class="key background"></i>Background</button>
+          <button type="button" data-tool="region" aria-pressed="false"><i class="key region"></i>Region</button>
+          <button type="button" data-tool="eraser" aria-pressed="false">Eraser</button>
+        </div>
+        <label>Brush <input type="range" id="brush" min="2" max="40" value="10"></label>
+        <button type="button" id="clear">Clear seeds</button>
+      </div>
+    </div>
+    <figure>
+      <canvas id="view" width="1" height="1"></canvas>
+      <figcaption id="placeholder"></figcaption>
+    </figure>
+    <div class="toolbar" id="player">
+      <button type="button" id="play" disabled>Play</button>
+      <input type="range" id="timeline" min="0" max="0" value="0" disabled aria-label="Iteration">
+      <output id="position">No iterations yet</output>
+      <a id="download" hidden>Download mask</a>
+    </div>
+    <section id="energy">
+      <h2>Energy by iteration</h2>
+      <div id="chart"></div>
+      <details><summary>Table</summary>
+        <table><thead><tr><th>Iteration</th><th>Energy</th><th>Pixels</th></tr></thead><tbody id="table"></tbody></table>
+      </details>
+    </section>
+  </div>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
