@@ -21,6 +21,7 @@ ${CMAKE_SOURCE_DIR}/modules/core/test/src/test-FlowGraph.cpp
 ${CMAKE_SOURCE_DIR}/modules/core/test/src/test-morphology.cpp
 ${CMAKE_SOURCE_DIR}/modules/contour-correction/test/src/test-graphFlow.cpp
 ${CMAKE_SOURCE_DIR}/modules/contour-correction/test/src/test-golden.cpp
+${CMAKE_SOURCE_DIR}/modules/contour-correction/test/src/test-data-weight.cpp
 ${CMAKE_SOURCE_DIR}/modules/contour-correction/src/model/graph/GraphModel.cpp
 ${CMAKE_SOURCE_DIR}/modules/contour-correction/src/model/image/DataDistribution.cpp
 ${CMAKE_SOURCE_DIR}/modules/contour-correction/src/model/image/GMM.cpp
