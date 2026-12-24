@@ -35,7 +35,7 @@ for i in range(1,nversions*2+1,2):
 dataset_template = list(data_dict.values())[0][1] 
 nversions=len(data_dict)
 nsamples=len(dataset_template)
-xlabels = [ "r={}".format(i) for i in dataset_template.iloc[:,0].to_list() ]
+xlabels = [ "{}={}".format(dataset_template.columns[0].lower(),i) for i in dataset_template.iloc[:,0].to_list() ]
 
 BP = BarPositioner(0.25)
 
@@ -49,9 +49,9 @@ for label_name,data_pair in data_dict.items():
 
 ax.set_title(title)
 ax.set_xlabel("Tested parameter")
-ax.set_ylabel("Execution time")
+ax.set_ylabel("Execution time (s)")
 ax.set_xticks( BP.get_xticks(nsamples) )
 ax.set_xticklabels(xlabels)
-ax.legend()
+ax.legend(loc="upper left",bbox_to_anchor=(1,1))
 
-fig.savefig(output_filepath)
+fig.savefig(output_filepath,bbox_inches="tight")

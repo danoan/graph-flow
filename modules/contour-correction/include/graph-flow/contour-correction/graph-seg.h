@@ -2,40 +2,30 @@
 #define GRAPH_FLOW_IMAGE_SEGMENTATION_H
 
 #include <DGtal/helpers/StdDefs.h>
+#include <graph-flow/core/evolve.h>
 
-#include <magLac/core/base/Range.hpp>
-
-#include "control/NeighborhoodExplorer.h"
-#include "model/Candidate.h"
 #include "model/GraphSegInput.h"
 #include "model/GraphSegIteration.h"
-#include "model/graph/GraphContext.h"
 #include "model/graph/GraphModel.h"
 
 namespace GraphFlow::ContourCorrection {
 typedef DGtal::Z2i::DigitalSet DigitalSet;
-typedef std::function<void(const GraphSegIteration &)> IterationCallback;
-
-struct MyThreadData{
-  struct MutableData {
-    void restart(){};
-    std::vector<Candidate> candidatesVector;
-  };
-
-  struct ConstantData {};
-
-  MutableData mutableData;
-  ConstantData constantData;
-};
-
-template <class TNeighExplorer>
-double buildBestSolution(DigitalSet &solution, TNeighExplorer &neighExplorer);
 
 template <class TNeighborhood>
 DigitalSet graphSeg(const GraphSegInput &gfi, TNeighborhood &&neighborhood,
-                    std::ostream &os, IterationCallback &icb);
-}  // namespace GraphFlow::ContourCorrection
+                    std::ostream &os, IterationCallback &icb) {
+  const double energyValue =
+      Graph::evaluateData(gfi.dataWeightValidation, gfi.dataDistribution,
+                          gfi.inputDS) +
+      Graph::evaluateRegularization(gfi, gfi.inputDS);
 
-#include "graph-seg.hpp"
+  return GraphFlow::Core::evolve(
+      gfi.inputDS, energyValue, neighborhood,
+      [&gfi](const DigitalSet &segmentation) {
+        return Graph::optimizeSegmentation(gfi, segmentation);
+      },
+      {gfi.iterations, gfi.tolerance, gfi.nThreads}, icb);
+}
+}  // namespace GraphFlow::ContourCorrection
 
 #endif  // GRAPH_FLOW_IMAGE_SEGMENTATION_H

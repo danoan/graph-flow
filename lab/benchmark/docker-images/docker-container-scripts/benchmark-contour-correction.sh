@@ -7,6 +7,12 @@ export LD_LIBRARY_PATH="${LD_LIBRARY_PATH}:${SRC_DIR}/install/lib"
 if [ ${VERSION_SUFFIX} -ge 4 ]
 then
   CONTOUR_CORRECTION_APP="${SRC_DIR}/install/bin/gf-segmentation"
+
+  # Name of the application until v0.2.8
+  if [ ! -x "${CONTOUR_CORRECTION_APP}" ]
+  then
+    CONTOUR_CORRECTION_APP="${SRC_DIR}/install/bin/gf-contour-correction"
+  fi
 fi
 
 COALA_GC_OBJECT_PATH="${SRC_DIR}/input/pre-processed/coala.xml"
@@ -14,11 +20,9 @@ OUTPUT_ROOT_FOLDER="${SRC_DIR}/benchmark-contour-correction/${VERSION}"
 mkdir -p "${OUTPUT_ROOT_FOLDER}"
 
 function formatTime(){
-  TIME_STR="${1}"
-  S=$( echo $TIME_STR | cut -d"s" -f1)
-  MS=$( echo $TIME_STR | cut -d" " -f2 | cut -d"m" -f1)
-
-  echo "${S}.${MS}"
+  # The apps write the same duration in three units, e.g. "2s 2260ms 2260838us".
+  US=$( echo "${1}" | grep -oE "[0-9]+us" | tr -d "us")
+  python3 -c "print( ${US}/1000000.0 )"
 }
 
 function initResultsFile(){

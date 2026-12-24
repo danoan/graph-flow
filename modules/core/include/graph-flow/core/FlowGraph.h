@@ -2,19 +2,22 @@
 #define GRAPH_FLOW_CORE_FLOWGRAPH_H
 
 #include <DGtal/helpers/StdDefs.h>
-#include <graph-flow/utils/digital/set-operations.h>
-#include <graph-flow/utils/timer.h>
-#include <lemon/adaptors.h>
-#include <lemon/graph_to_eps.h>
 #include <lemon/list_graph.h>
 #include <lemon/preflow.h>
 
-#include <map>
+#include <memory>
+#include <vector>
 
 #include "EdgeWeight.h"
 #include "TerminalWeight.h"
 
 namespace GraphFlow::Core {
+/**
+ * \brief Minimum cut of the 4-connected graph of a set of points.
+ *
+ * Terminal and edge weights are scaled such that the largest value in each
+ * normalization group is one.
+ */
 class FlowGraph {
  public:
   typedef DGtal::Z2i::DigitalSet DigitalSet;
@@ -23,41 +26,27 @@ class FlowGraph {
   typedef lemon::ListDigraph ListDigraph;
   typedef ListDigraph::Node Node;
   typedef ListDigraph::ArcMap<double> ArcWeightMap;  // MinCut computation
-  typedef lemon::Preflow<ListDigraph, ListDigraph::ArcMap<double> >
-      FlowComputer;
+  typedef lemon::Preflow<ListDigraph, ArcWeightMap> FlowComputer;
 
-  typedef std::map<DGtal::Z2i::Point, Node> PointToNode;
-  typedef ListDigraph::NodeMap<DGtal::Z2i::Point> NodeToPoint;
+  typedef std::vector<std::unique_ptr<TerminalWeight>> TerminalWeightVector;
+  typedef std::vector<std::unique_ptr<EdgeWeight>> EdgeWeightVector;
 
-  typedef std::vector<TerminalWeight*> TerminalWeightVector;
-  typedef std::vector<EdgeWeight*> EdgeWeightVector;
+  FlowGraph(const DigitalSet& vertexSet, const TerminalWeightVector& twv,
+            const EdgeWeightVector& ewv);
 
- private:
-  void addNode(const Point& p);
-  void setMax(const DigitalSet& vertexSet);
-
- public:
-  FlowGraph(const DigitalSet& vertexSet, TerminalWeightVector twv,
-            EdgeWeightVector ewv);
-
- public:
   ListDigraph digraph;
   ArcWeightMap arcWeightMap;
 
-  ListDigraph::Node terminalSource;
-  ListDigraph::Node terminalTarget;
+  Node terminalSource;
+  Node terminalTarget;
 
-  PointToNode ptn;
-  NodeToPoint ntp;
-
-  TerminalWeightVector twv;
-  EdgeWeightVector ewv;
-
- public:
   DigitalSet sourceNodes;
   double cutValue;
 
   std::vector<double> normalizationGroupFactors;
+
+ private:
+  void addArc(Node from, Node to, double capacity);
 };
 }  // namespace GraphFlow::Core
 

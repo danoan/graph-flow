@@ -134,13 +134,14 @@ TEST_CASE("initialize FlowGraph", "[core][FlowGraph]") {
   std::set<Point> connectedToTarget{p32, p23, p24, p25, p36, p42,
                                     p46, p52, p56, p63, p64, p65};
 
-  std::vector<TerminalWeight*> twv = {
-      new MyTerminalWeight(TerminalWeight::TerminalType::Source,
-                           connectedToSource),
-      new MyTerminalWeight(TerminalWeight::TerminalType::Target,
-                           connectedToTarget)};
+  FlowGraph::TerminalWeightVector twv;
+  twv.push_back(std::make_unique<MyTerminalWeight>(
+      TerminalWeight::TerminalType::Source, connectedToSource));
+  twv.push_back(std::make_unique<MyTerminalWeight>(
+      TerminalWeight::TerminalType::Target, connectedToTarget));
 
-  std::vector<EdgeWeight*> tev = {new MyEdgeWeight(pointMap)};
+  FlowGraph::EdgeWeightVector tev;
+  tev.push_back(std::make_unique<MyEdgeWeight>(pointMap));
 
   FlowGraph fg(vertexSet, twv, tev);
   REQUIRE(fg.cutValue == 528);
@@ -149,6 +150,45 @@ TEST_CASE("initialize FlowGraph", "[core][FlowGraph]") {
     REQUIRE_FALSE(connectedToSource.find(p) == connectedToSource.end());
   }
 
-  for(auto t: twv) delete t;
-  for(auto t: tev) delete t;
+  // Every edge term contributes to the graph: 12 edges are cut, and the second
+  // term adds 2 to each of them.
+  std::unordered_map<Point, double> unitMap;
+  for (auto p : vertexSet) unitMap[p] = 1;
+  tev.push_back(std::make_unique<MyEdgeWeight>(unitMap));
+  REQUIRE(FlowGraph(vertexSet, twv, tev).cutValue == 528 + 24);
+}
+
+class ConstantTerminalWeight : public TerminalWeight {
+ private:
+  double m_value;
+  GraphFlow::Core::NormalizationGroup m_group;
+
+ public:
+  ConstantTerminalWeight(double value,
+                         GraphFlow::Core::NormalizationGroup group)
+      : m_value(value), m_group(group) {}
+
+  double operator()(const Point& p) { return m_value; }
+  double weight() const { return 1.0; }
+  TerminalType type() const { return TerminalType::Source; }
+  GraphFlow::Core::NormalizationGroup normalizationGroup() const {
+    return m_group;
+  }
+};
+
+TEST_CASE("normalization ignores the weights of other groups",
+          "[core][FlowGraph]") {
+  using namespace DGtal::Z2i;
+  DigitalSet vertexSet(Domain(Point(0, 0), Point(3, 3)));
+  vertexSet.insert(Point(1, 1));
+
+  FlowGraph::TerminalWeightVector twv;
+  twv.push_back(std::make_unique<ConstantTerminalWeight>(
+      1000, NormalizationGroup::None));
+  twv.push_back(std::make_unique<ConstantTerminalWeight>(
+      10, NormalizationGroup::DataRelated));
+
+  FlowGraph fg(vertexSet, twv, {});
+  REQUIRE(fg.normalizationGroupFactors[NormalizationGroup::DataRelated] ==
+          Catch::Approx(1.0 / 10));
 }

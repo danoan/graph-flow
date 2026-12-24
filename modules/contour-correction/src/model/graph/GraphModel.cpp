@@ -1,92 +1,64 @@
 #include "graph-flow/contour-correction/model/graph/GraphModel.h"
 
+#include <graph-flow/core/OptimizationBand.h>
+#include <graph-flow/core/weight/Curvature.h>
+#include <graph-flow/core/weight/Seed.h>
+#include <graph-flow/utils/energy.h>
+
+#include "graph-flow/contour-correction/model/graph/weight/DataFidelity.h"
+#include "graph-flow/contour-correction/model/graph/weight/Homogeneity.h"
+
 namespace GraphFlow::ContourCorrection::Graph {
+namespace {
+using GraphFlow::Core::FlowGraph;
+using GraphFlow::Core::NormalizationGroup;
+using GraphFlow::Core::OptimizationBand;
+using GraphFlow::Core::TerminalWeight;
+using GraphFlow::Core::Weight::Curvature;
+using GraphFlow::Core::Weight::Seed;
 
-Domain getReducedDomain(const GraphSegInput& gfi,
-                        const DigitalSet& candidateDS) {
-  using namespace DGtal::Z2i;
+FlowGraph::TerminalWeightVector terminalWeights(const GraphSegInput& gfi,
+                                                const OptimizationBand& band) {
+  const double seedPenalty = 1000;
+  const Image::DataDistribution& data = gfi.dataDistribution;
 
-  Point lb, ub;
-  candidateDS.computeBoundingBox(lb, ub);
-  Point optBandBorder(gfi.optBand + 1, gfi.optBand + 1);
+  FlowGraph::TerminalWeightVector twv;
+  auto addSeed = [&](TerminalWeight::TerminalType type, const DigitalSet& ds) {
+    twv.push_back(std::make_unique<Seed>(type, ds, seedPenalty));
+  };
 
-  return Domain(lb - 2 * optBandBorder, ub + 2 * optBandBorder);
+  addSeed(TerminalWeight::Source, band.innerBorder());
+  addSeed(TerminalWeight::Target, band.outerBorder());
+  if (gfi.dataWeightCandidate == 0) return twv;
+
+  addSeed(TerminalWeight::Source, data.fgSeeds);
+  addSeed(TerminalWeight::Target, data.bgSeeds);
+
+  twv.push_back(std::make_unique<Weight::DataFidelity>(
+      TerminalWeight::Target, data.fgCost, gfi.dataWeightCandidate));
+  twv.push_back(std::make_unique<Weight::DataFidelity>(
+      TerminalWeight::Source, data.bgCost, gfi.dataWeightCandidate));
+  return twv;
 }
 
-void buildLevelSet(DigitalSet& levelSet, const GraphSegInput& gfi,
-                   const DigitalSet& candidateDS, DTL2& dtInterior,
-                   DTL2& dtExterior) {
-  using namespace DGtal::Z2i;
-
-  const Domain& domain = candidateDS.domain();
-
-  DigitalSet _levelSet =
-      GraphFlow::Utils::Digital::Misc::level(dtInterior, gfi.optBand, 0);
-  _levelSet +=
-      GraphFlow::Utils::Digital::Misc::level(dtExterior, gfi.optBand, 0);
-
-  for (auto p : _levelSet)
-    if (domain.isInside(p)) levelSet.insert(p);
+FlowGraph::EdgeWeightVector edgeWeights(const GraphSegInput& gfi,
+                                        const DigitalSet& segmentation) {
+  FlowGraph::EdgeWeightVector ewv;
+  ewv.push_back(std::make_unique<Curvature>(
+      gfi.radius, gfi.h, segmentation, gfi.curvatureWeightCandidate,
+      NormalizationGroup::GeometryRelated));
+  ewv.push_back(std::make_unique<Weight::Homogeneity>(
+      gfi.dataDistribution.segResultImg, gfi.dataWeightCandidate));
+  return ewv;
 }
+}  // namespace
 
-DigitalSet* optimizeConnectedComponent(DigitalSet& vertexSet,
-                                       const GraphSegInput& gfi,
-                                       const DigitalSet& candidateDS) {
-  using namespace DGtal::Z2i;
-
-  const Domain& domain = candidateDS.domain();
-  Domain reducedDomain = getReducedDomain(gfi, candidateDS);
-
-  auto dtInterior = GraphFlow::Utils::Digital::Misc::interiorDistanceTransform(
-      reducedDomain, candidateDS);
-  auto dtExterior = GraphFlow::Utils::Digital::Misc::exteriorDistanceTransform(
-      reducedDomain, candidateDS);
-
-  buildLevelSet(vertexSet, gfi, candidateDS, dtInterior, dtExterior);
-
-  auto ewv = prepareEdgeWeightVector(gfi, candidateDS,
-                                     gfi.dataDistribution.segResultImg);
-
-  auto twv = prepareTerminalWeights(gfi, candidateDS, dtInterior, dtExterior);
-
-  FlowGraph fg(vertexSet, twv, ewv);
-  DigitalSet* solutionSet = new DigitalSet(domain);
-  GraphFlow::Utils::Digital::SetOperations::setDifference(
-      *solutionSet, candidateDS, vertexSet);
-  solutionSet->insert(fg.sourceNodes.begin(), fg.sourceNodes.end());
-
-  for (auto ew : ewv) delete ew;
-  for (auto tw : twv) delete tw;
-
-  return solutionSet;
-}
-
-double regionValue(double& fgv, double& bgv, const DigitalSet& ds,
-                   const Image::CVMatDistribution& fgDistr,
-                   const Image::CVMatDistribution& bgDistr) {
-  const cv::Mat& img = fgDistr.img;
-  bgv = 0;
-  fgv = 0;
-  for (auto p : ds.domain()) {
-    int prow = img.rows - p[1] - 1;
-    int pcol = p[0];
-
-    if (ds(p)) {
-      fgv += -log((fgDistr)(prow, pcol));
-    } else {
-      bgv += -log((bgDistr)(prow, pcol));
-    }
+double evaluateData(double weight_coefficient, const Image::DataDistribution& data_distribution, const DigitalSet& ds) {
+  double value = 0;
+  for (const auto& p : ds.domain()) {
+    value += ds(p) ? data_distribution.fgCost(p) : data_distribution.bgCost(p);
   }
-
-  return (fgv + bgv);
-}
-
-double evaluateData(const GraphSegInput& gfi, const DigitalSet& ds) {
-  double fgv, bgv;
-  double rv = gfi.dataWeightValidation *
-              regionValue(fgv, bgv, ds, *gfi.dataDistribution.fgDistr,
-                          *gfi.dataDistribution.bgDistr);
-  return rv;
+  return weight_coefficient * value;
 }
 
 double evaluateRegularization(const GraphSegInput& gfi, const DigitalSet& ds) {
@@ -101,43 +73,16 @@ double evaluateRegularization(const GraphSegInput& gfi, const DigitalSet& ds,
                                             belMask);
 }
 
-TerminalWeightVector prepareTerminalWeights(const GraphSegInput& gfi,
-                                            const DigitalSet& ds,
-                                            const DTL2& dtInterior,
-                                            const DTL2& dtExterior) {
-  TerminalWeightVector twv;
+std::optional<GraphFlow::Core::Candidate> optimizeSegmentation(
+    const GraphSegInput& gfi, const DigitalSet& segmentation) {
+  const OptimizationBand band(segmentation, gfi.optBand);
+  auto solution = band.optimize(terminalWeights(gfi, band),
+                                edgeWeights(gfi, segmentation));
+  if (solution->empty()) return std::nullopt;
 
-  twv.push_back(new Weight::ForegroundSeed(dtInterior, gfi.optBand, gfi.radius));
-  twv.push_back(new Weight::BackgroundSeed(dtExterior, gfi.optBand, gfi.radius));
-
-  if( gfi.dataWeightCandidate==0 ){
-    return twv;
-  }
-
-  DigitalSet dsFGSeeds(ds.domain());
-  dsFGSeeds.insert(gfi.dataDistribution.fgSeeds.begin(),gfi.dataDistribution.fgSeeds.end());
-  twv.push_back(new Weight::ForegroundSeed(dsFGSeeds));
-
-  DigitalSet dsBGSeeds(ds.domain());
-  dsBGSeeds.insert(gfi.dataDistribution.bgSeeds.begin(),gfi.dataDistribution.bgSeeds.end());
-  twv.push_back(new Weight::BackgroundSeed(dsBGSeeds));
-
-  twv.push_back(new Weight::Foreground(*gfi.dataDistribution.fgDistr,
-                                  gfi.dataWeightCandidate));
-  twv.push_back(new Weight::Background(*gfi.dataDistribution.bgDistr,
-                                  gfi.dataWeightCandidate));
-
-  return twv;
-}
-
-EdgeWeightVector prepareEdgeWeightVector(const GraphSegInput& gfi,
-                                         const DigitalSet& ds,
-                                         const cv::Mat& colorImage) {
-  EdgeWeightVector ewv(2);
-  ewv[0] = new Weight::Curvature(gfi.radius, gfi.h, ds,
-                                 gfi.curvatureWeightCandidate);
-  ewv[1] = new Weight::Homogeneity(colorImage, gfi.dataWeightCandidate);
-
-  return ewv;
+  const double energyValue =
+      evaluateData(gfi.dataWeightValidation, gfi.dataDistribution, *solution) +
+      evaluateRegularization(gfi, *solution, band.points());
+  return GraphFlow::Core::Candidate{std::move(solution), energyValue};
 }
 }  // namespace GraphFlow::ContourCorrection::Graph

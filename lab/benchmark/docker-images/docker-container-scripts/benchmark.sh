@@ -13,11 +13,9 @@ OUTPUT_ROOT_FOLDER="${SRC_DIR}/benchmark/${VERSION}"
 mkdir -p "${OUTPUT_ROOT_FOLDER}"
 
 function formatTime(){
-  TIME_STR="${1}"
-  S=$( echo $TIME_STR | cut -d"s" -f1)
-  MS=$( echo $TIME_STR | cut -d" " -f2 | cut -d"m" -f1)
-
-  echo "${S}.${MS}"
+  # The apps write the same duration in three units, e.g. "2s 2260ms 2260838us".
+  US=$( echo "${1}" | grep -oE "[0-9]+us" | tr -d "us")
+  python3 -c "print( ${US}/1000000.0 )"
 }
 
 function initResultsFile(){

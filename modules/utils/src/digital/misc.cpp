@@ -16,8 +16,9 @@ DTL2 exteriorDistanceTransform(const Domain& domain,
 
 DigitalSet level(const DTL2& dtL2, int lessThan, int greaterThan) {
   DigitalSet d(dtL2.domain());
-  for (auto it = dtL2.domain().begin(); it != dtL2.domain().end(); ++it) {
-    if (dtL2(*it) <= lessThan && dtL2(*it) > greaterThan) d.insert(*it);
+  for (const auto& p : dtL2.domain()) {
+    const double distance = dtL2(p);
+    if (distance <= lessThan && distance > greaterThan) d.insert(p);
   }
 
   return d;

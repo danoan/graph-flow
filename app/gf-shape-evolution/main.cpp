@@ -80,6 +80,8 @@ int main(int argc, char* argv[])
         if(id.displayFlow){
           cv::namedWindow(windowName);
         }
+
+        App::Utils::writeEnergyData(gfIteration,ofsEnergy);
         break;
       }
       case ShapeEvolution::GraphFlowIteration::Running:
@@ -98,10 +100,10 @@ int main(int argc, char* argv[])
           GraphFlow::Utils::Digital::Representation::digitalSetToCVMat(cvImg,gfIteration.ds);
           cv::imshow(windowName,cvImg);
           cv::waitKey(10);
-          break;
         }
 
         App::Utils::writeEnergyData(gfIteration,ofsEnergy);
+        break;
       }
       case ShapeEvolution::GraphFlowIteration::End:
       {
