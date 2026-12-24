@@ -10,6 +10,8 @@
 -  **gf-shape-evolution**: Evolves a digital shape towards the shape of minimum Elastica energy.
 -  **interactive-seg**. Interactive segmentation with Elastica regularization.
 
+Both algorithms are also available in the browser, see [Web interface](#web-interface).
+
 ## Running in a Docker container
 
 Create a container from the image danoan/graphflow-vnc
@@ -115,3 +117,21 @@ Load a image, select foreground/background seeds and then execute the gf-segment
 <img alt="Coala seeds" src="https://github.com/danoan/graph-flow/blob/master/doc/images/coala-seeds.png" height="300" /> <img alt="Coala segmentation" src="https://github.com/danoan/graph-flow/blob/master/doc/images/coala-seg.png" height="300" />
 
 Check the influence of each parameter in this [report](https://danoan.github.io/content/papers/graph-flow/reports/parameter-tuning).
+
+## Web interface
+
+The folder [web](web) has a web interface to try the algorithms with different
+parameters, paint the seeds of a segmentation and replay its iterations. It comes
+with an HTTP API.
+
+It needs Python 3.10 or later, besides the dependencies listed above. Set
+`GRAPH_FLOW_DEPS` to the folder where DGtal, lemon, boost and OpenCV are installed.
+
+```bash
+cd web
+GRAPH_FLOW_DEPS=/usr/local ./build.sh
+.venv/bin/python -m graph_flow_web
+```
+
+Then open <http://127.0.0.1:8000>, or <http://127.0.0.1:8000/docs> for the
+documentation of the API. See the [README](web/README.md) of the folder for details.
