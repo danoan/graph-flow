@@ -62,6 +62,6 @@ BENCHMARK_SCRIPT="${SCRIPT_PATH}/docker-images/docker-container-scripts/benchmar
 
 ${BENCHMARK_SCRIPT} ${CURRENT_VERSION}
 
-rm -rf "${SCRIPT_PATH}/output/benchmark-contour-correction${CURRENT_VERSION}"
+rm -rf "${SCRIPT_PATH}/output/benchmark-contour-correction/${CURRENT_VERSION}"
 mv "${PROJECT_PATH}/benchmark-contour-correction/${CURRENT_VERSION}" "${SCRIPT_PATH}/output/benchmark-contour-correction"
 rm -rf "${PROJECT_PATH}/benchmark-contour-correction"
